@@ -134,7 +134,7 @@ to watch_，填好后再构建一次。
 ```
 plugin.toml              清单
 settings.schema.json     插件设置（额外的监视目录）
-icon.svg                 插件图标
+icon.svg, icon_dark.svg 插件图标（浅色、深色主题）
 src/lib.rs               命令、状态栏、保存处理、控制 socket
 src/setup.rs             工程需要什么（纯函数，有测试）
 src/injection.rs         InjectionNext 的请求和应答（纯函数，有测试）

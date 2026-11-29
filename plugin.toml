@@ -8,6 +8,7 @@ license = "MIT"
 change-notes = "0.1.0 — First release: Set Up Hot Reload (HotReload.xcconfig, HotReload.swift), folders for InjectionNext to watch, connection and injection results in the status bar. / 首个版本：设置热重载（HotReload.xcconfig、HotReload.swift），为 InjectionNext 指定监视目录，在状态栏显示连接状态和注入结果。"
 categories = ["tools", "frameworks"]
 icon = "icon.svg"
+icon-dark = "icon_dark.svg"
 engines.openidea = "^1.18"
 wasm = "dist/plugin.wasm"
 # Swift files and saves of them; the window's status bar follows editor focus.

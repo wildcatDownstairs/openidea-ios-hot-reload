@@ -141,7 +141,7 @@ views.
 ```
 plugin.toml              manifest
 settings.schema.json     the plugin's setting (extra folders to watch)
-icon.svg                 plugin icon
+icon.svg, icon_dark.svg plugin icon (light and dark themes)
 src/lib.rs               commands, status bar, save handling, the control socket
 src/setup.rs             what a project needs (pure functions, tested)
 src/injection.rs         InjectionNext's requests and answers (pure functions, tested)

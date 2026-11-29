@@ -1,0 +1,12 @@
+// Added by the OpenIDEA "iOS Hot Reload" plugin; edit or delete it freely.
+// Build settings InjectionNext needs. Every line is limited to the Debug
+// configuration, so Release builds are unchanged.
+
+// Lets injected code replace functions of the running app (not only class methods).
+OTHER_LDFLAGS[config=Debug][sdk=iphonesimulator*] = $(inherited) -Xlinker -interposable
+
+// Writes each file's compile command to the build log; InjectionNext reads it to recompile a saved file.
+EMIT_FRONTEND_COMMAND_LINES[config=Debug] = YES
+
+// Injection doesn't work with compilation caching.
+COMPILATION_CACHE_ENABLE_CACHING[config=Debug] = NO

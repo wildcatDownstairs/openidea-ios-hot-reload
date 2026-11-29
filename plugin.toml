@@ -1,0 +1,37 @@
+id = "wildcatdownstairs.ios-hot-reload"
+name = "iOS Hot Reload"
+version = "0.1.0"
+description = "Hot reload for SwiftUI and UIKit apps in the iOS Simulator, with InjectionNext: sets up the project (Debug only), tells InjectionNext what to watch, shows in the status bar whether the app is connected and whether a saved file was injected. macOS only. / 用 InjectionNext 给 iOS 模拟器里的 SwiftUI、UIKit 应用做热重载：配置工程（仅 Debug），告诉 InjectionNext 要监视哪些目录，在状态栏显示应用是否已连接、保存的文件是否已注入。仅 macOS。"
+authors = ["wildcatDownstairs"]
+homepage = "https://github.com/wildcatDownstairs/openidea-ios-hot-reload"
+license = "MIT"
+change-notes = "0.1.0 — First release: Set Up Hot Reload (HotReload.xcconfig, HotReload.swift), folders for InjectionNext to watch, connection and injection results in the status bar. / 首个版本：设置热重载（HotReload.xcconfig、HotReload.swift），为 InjectionNext 指定监视目录，在状态栏显示连接状态和注入结果。"
+categories = ["tools", "frameworks"]
+icon = "icon.svg"
+engines.openidea = "^1.18"
+wasm = "dist/plugin.wasm"
+# Swift files and saves of them; the window's status bar follows editor focus.
+activation = ["on-language:swift", "on-event:file-saved"]
+
+[capabilities]
+# project.read: find the .xcodeproj, the Swift sources and the app's @main file.
+# events: Swift files saved, editor focus (to refresh the status bar).
+# ipc: InjectionNext's control socket (status, folders to watch, its log).
+required = ["project.read", "events", "ipc:/tmp/InjectionNext-control.sock"]
+# project.write: Set Up Hot Reload writes HotReload.xcconfig / HotReload.swift (after asking).
+# fs.read: checks whether InjectionNext.app is in /Applications.
+optional = ["project.write", "fs.read:/Applications/InjectionNext.app"]
+
+[[contributes.commands]]
+id = "setup"
+title = "iOS Hot Reload: Set Up Hot Reload…"
+category = "iOS Hot Reload"
+
+[[contributes.commands]]
+id = "status"
+title = "iOS Hot Reload: Show Status"
+category = "iOS Hot Reload"
+
+[contributes.settings]
+title = "iOS Hot Reload"
+schema = "settings.schema.json"

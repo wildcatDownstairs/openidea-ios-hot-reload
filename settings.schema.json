@@ -1,0 +1,10 @@
+{
+  "properties": {
+    "extraWatchFolders": {
+      "type": "string",
+      "multiline": true,
+      "title": "Extra folders for InjectionNext to watch, one per line: the DerivedData folder of builds made outside ~/Library/Developer (xcodebuild -derivedDataPath)",
+      "default": ""
+    }
+  }
+}

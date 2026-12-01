@@ -2,18 +2,21 @@
 
 [English](https://github.com/wildcatDownstairs/openidea-ios-hot-reload/blob/main/README.md) · 简体中文
 
+**入口：** _Tools › iOS Hot Reload: Set Up Hot Reload…_ 和 _Show Status_；打开 Xcode 工程里的 Swift 文件时，状态栏还有
+_Hot Reload_ 项。
+
 在 [OpenIDEA](https://github.com/l0ng-ai/openidea) 里给 iOS 模拟器中运行的 SwiftUI、UIKit 应用做热重载：改一个视图、
 保存，正在运行的应用就显示新内容，不用重新构建。注入本身由 [InjectionNext](https://github.com/johnno1962/InjectionNext)
 （MIT，作者 John Holdsworth）完成；本插件负责为它配置工程、告诉它要监视哪些目录、显示它的状态。这是
 [l0ng-ai/openidea#6665](https://github.com/l0ng-ai/openidea/issues/6665) F7 项的社区插件（SwiftUI Preview 无法提供，
 热重载是可行的替代）。
 
-- **Set Up Hot Reload…**（Find Action）：列出工程需要的全部改动，确认后写入可以安全写入的部分：
+- **Set Up Hot Reload…**（Tools 菜单、状态栏菜单、Find Action）：列出工程需要的全部改动，确认后写入可以安全写入的部分：
   `HotReload.xcconfig`（只对 Debug 生效的构建设置）、在工程已经使用的基础 `.xcconfig` 里加一行 `#include?`、在
   `@main` 应用文件旁边放 `HotReload.swift`。插件从不修改 `project.pbxproj`；需要在 Xcode 里做的步骤写在
   iOS Hot Reload 输出里。
 - **状态栏**：_off_（InjectionNext 没有运行）、_waiting for app_、_connected_、_injected ContentView.swift_ 或
-  _ContentView.swift failed_。点击查看详情和 InjectionNext 的日志。
+  _ContentView.swift failed_。点击弹出菜单：_Show Status_（详情和 InjectionNext 的日志）、_Set Up Hot Reload…_。
 - **保存** `.swift` 文件时：InjectionNext 自己的文件监视会重新编译它；插件跟踪它的日志几秒钟并显示结果（编译错误
   写到输出里）。
 - 用 `xcodebuild` 构建的应用也可以，不限于 Xcode 构建；不需要打开 Xcode。
@@ -168,7 +171,7 @@ openidea-plugin link .
 ## 发布
 
 ```bash
-openidea-plugin build
+RUSTFLAGS="--remap-path-prefix=$HOME=~" openidea-plugin build   # wasm 里不留本机 home 路径
 ```
 
 ```bash

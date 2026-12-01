@@ -1,11 +1,11 @@
 id = "wildcatdownstairs.ios-hot-reload"
 name = "iOS Hot Reload"
-version = "0.1.0"
-description = "Hot reload for SwiftUI and UIKit apps in the iOS Simulator, with InjectionNext: sets up the project (Debug only), tells InjectionNext what to watch, shows in the status bar whether the app is connected and whether a saved file was injected. macOS only. / 用 InjectionNext 给 iOS 模拟器里的 SwiftUI、UIKit 应用做热重载：配置工程（仅 Debug），告诉 InjectionNext 要监视哪些目录，在状态栏显示应用是否已连接、保存的文件是否已注入。仅 macOS。"
+version = "0.1.1"
+description = "Tools › iOS Hot Reload: Set Up Hot Reload… / Show Status, and the Hot Reload item in the status bar while a Swift file of an Xcode project is open. Hot reload for SwiftUI and UIKit apps in the iOS Simulator, with InjectionNext: sets up the project (Debug only), tells InjectionNext what to watch, shows in the status bar whether the app is connected and whether a saved file was injected. macOS only. / 入口：Tools › iOS Hot Reload: Set Up Hot Reload… / Show Status，打开 Xcode 工程里的 Swift 文件时状态栏还有 Hot Reload 项。用 InjectionNext 给 iOS 模拟器里的 SwiftUI、UIKit 应用做热重载：配置工程（仅 Debug），告诉 InjectionNext 要监视哪些目录，在状态栏显示应用是否已连接、保存的文件是否已注入。仅 macOS。"
 authors = ["wildcatDownstairs"]
 homepage = "https://github.com/wildcatDownstairs/openidea-ios-hot-reload"
 license = "MIT"
-change-notes = "0.1.0 — First release: Set Up Hot Reload (HotReload.xcconfig, HotReload.swift), folders for InjectionNext to watch, connection and injection results in the status bar. / 首个版本：设置热重载（HotReload.xcconfig、HotReload.swift），为 InjectionNext 指定监视目录，在状态栏显示连接状态和注入结果。"
+change-notes = "0.1.1 — Set Up and Show Status are in the Tools menu; clicking the status bar item opens a menu with both. / Set Up 和 Show Status 加入 Tools 菜单；点击状态栏项弹出这两项的菜单。\n0.1.0 — First release: Set Up Hot Reload (HotReload.xcconfig, HotReload.swift), folders for InjectionNext to watch, connection and injection results in the status bar. / 首个版本：设置热重载（HotReload.xcconfig、HotReload.swift），为 InjectionNext 指定监视目录，在状态栏显示连接状态和注入结果。"
 categories = ["tools", "frameworks"]
 icon = "icon.svg"
 icon-dark = "icon_dark.svg"
@@ -32,6 +32,14 @@ category = "iOS Hot Reload"
 id = "status"
 title = "iOS Hot Reload: Show Status"
 category = "iOS Hot Reload"
+
+[[contributes.menus]]
+menu = "tools"
+command = "setup"
+
+[[contributes.menus]]
+menu = "tools"
+command = "status"
 
 [contributes.settings]
 title = "iOS Hot Reload"

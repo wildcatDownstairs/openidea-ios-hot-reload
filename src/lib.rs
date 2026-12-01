@@ -9,7 +9,7 @@ pub mod setup;
 
 use injection::{Outcome, State};
 use openidea_plugin::host::{self, fs};
-use openidea_plugin::{Context, Error, Event, EventKind, Invocation, LogLevel, Plugin, Project, StatusItem, register_plugin};
+use openidea_plugin::{Context, Error, Event, EventKind, Invocation, LogLevel, Plugin, Project, StatusItem, StatusMenuEntry, register_plugin};
 use serde_json::Value;
 
 const ITEM: &str = "hot-reload";
@@ -107,9 +107,14 @@ fn show(state: &State) {
         tooltip: Some(injection::tooltip(state)),
         command: Some("status".into()),
     };
+    // A click opens this menu instead of running `command`.
+    let menu = [
+        StatusMenuEntry::action("Show Status", "status"),
+        StatusMenuEntry::action("Set Up Hot Reload…", "setup"),
+    ];
     // Only in the window the event or command came from; the global item otherwise.
-    if host::set_window_status_item(ITEM, &item).is_err() {
-        host::set_status_item(ITEM, &item);
+    if host::set_window_status_item_menu(ITEM, &item, &menu).is_err() {
+        let _ = host::set_status_item_menu(ITEM, &item, &menu);
     }
 }
 

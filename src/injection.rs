@@ -113,14 +113,14 @@ pub fn label(state: &State) -> String {
 
 pub fn tooltip(state: &State) -> String {
     match state {
-        State::NotInstalled => format!("InjectionNext isn't in /Applications. Download it from {DOWNLOAD}.\nClick for setup."),
+        State::NotInstalled => format!("InjectionNext isn't in /Applications. Download it from {DOWNLOAD}."),
         State::NotRunning => format!(
-            "InjectionNext isn't answering on {SOCKET}.\nStart /Applications/InjectionNext.app; if it is running, turn its control socket on with\n  {ENABLE_SOCKET}\nand restart it. Click to retry."
+            "InjectionNext isn't answering on {SOCKET}.\nStart /Applications/InjectionNext.app; if it is running, turn its control socket on with\n  {ENABLE_SOCKET}\nand restart it."
         ),
-        State::Waiting => "InjectionNext is running. Build and run the app (Debug, simulator) to connect.\nClick for details.".into(),
-        State::Connected => "The app on the simulator is connected: saving a Swift file injects it.\nClick for details.".into(),
-        State::Injected(file) => format!("{file} was recompiled and loaded into the running app.\nClick for details."),
-        State::Failed(file) => format!("{file} couldn't be injected. Click to see InjectionNext's log."),
+        State::Waiting => "InjectionNext is running. Build and run the app (Debug, simulator) to connect.".into(),
+        State::Connected => "The app on the simulator is connected: saving a Swift file injects it.".into(),
+        State::Injected(file) => format!("{file} was recompiled and loaded into the running app."),
+        State::Failed(file) => format!("{file} couldn't be injected: Show Status has InjectionNext's log."),
     }
 }
 

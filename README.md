@@ -2,6 +2,9 @@
 
 English · [简体中文](https://github.com/wildcatDownstairs/openidea-ios-hot-reload/blob/main/README.zh-CN.md)
 
+**Where to find it:** _Tools › iOS Hot Reload: Set Up Hot Reload…_ and _Show Status_, and the _Hot Reload_ item
+in the status bar while a Swift file of an Xcode project is open.
+
 Hot reload for SwiftUI and UIKit apps running in the iOS Simulator, driven from
 [OpenIDEA](https://github.com/l0ng-ai/openidea): change a view, save, and the running app shows it without a
 rebuild. The injection itself is done by [InjectionNext](https://github.com/johnno1962/InjectionNext) (MIT, by
@@ -9,12 +12,13 @@ John Holdsworth); this plugin sets your project up for it, tells it which folder
 doing. Community plugin for item F7 of [l0ng-ai/openidea#6665](https://github.com/l0ng-ai/openidea/issues/6665)
 (SwiftUI Preview can't be offered; hot reload is the practical alternative).
 
-- **Set Up Hot Reload…** (Find Action): shows exactly what the project needs and, after you confirm, writes the
+- **Set Up Hot Reload…** (Tools menu, status bar menu, Find Action): shows exactly what the project needs and, after you confirm, writes the
   parts that are safe to write: `HotReload.xcconfig` (Debug-only build settings), an `#include?` of it in the base
   `.xcconfig` files your project already uses, and `HotReload.swift` next to your `@main` app file. It never edits
   `project.pbxproj`; what has to be done in Xcode is listed in the iOS Hot Reload output.
 - **Status bar**: _off_ (InjectionNext not running), _waiting for app_, _connected_, _injected ContentView.swift_ or
-  _ContentView.swift failed_. Click it for the details and InjectionNext's log.
+  _ContentView.swift failed_. Click it for a menu: _Show Status_ (the details and InjectionNext's log) and _Set Up
+  Hot Reload…_.
 - **On save** of a `.swift` file: InjectionNext's own file watcher recompiles it; the plugin follows its log for a
   few seconds and shows the result (compile errors go to the output).
 - Builds made by `xcodebuild` work, not only builds made by Xcode; Xcode doesn't need to be open.
@@ -176,7 +180,7 @@ Plugins.
 ## Release
 
 ```bash
-openidea-plugin build
+RUSTFLAGS="--remap-path-prefix=$HOME=~" openidea-plugin build   # keeps home paths out of the wasm
 ```
 
 ```bash

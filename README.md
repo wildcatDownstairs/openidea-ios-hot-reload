@@ -2,7 +2,7 @@
 
 English · [简体中文](https://github.com/wildcatDownstairs/openidea-ios-hot-reload/blob/main/README.zh-CN.md)
 
-**Where to find it:** _Tools › iOS Hot Reload: Set Up Hot Reload…_ and _Show Status_, and the _Hot Reload_ item
+**Where to find it:** _Tools › iOS Hot Reload: Set Up Hot Reload…_, _Show Checklist_ and _Show Status_, and the _Hot Reload_ item
 in the status bar while a Swift file of an Xcode project is open.
 
 Hot reload for SwiftUI and UIKit apps running in the iOS Simulator, driven from
@@ -12,15 +12,22 @@ John Holdsworth); this plugin sets your project up for it, tells it which folder
 doing. Community plugin for item F7 of [l0ng-ai/openidea#6665](https://github.com/l0ng-ai/openidea/issues/6665)
 (SwiftUI Preview can't be offered; hot reload is the practical alternative).
 
-- **Set Up Hot Reload…** (Tools menu, status bar menu, Find Action): shows exactly what the project needs and, after you confirm, writes the
-  parts that are safe to write: `HotReload.xcconfig` (Debug-only build settings), an `#include?` of it in the base
-  `.xcconfig` files your project already uses, and `HotReload.swift` next to your `@main` app file. It never edits
-  `project.pbxproj`; what has to be done in Xcode is listed in the iOS Hot Reload output.
+- **Set Up Hot Reload…** (Tools menu, status bar menu, Find Action): shows what the project needs and, after you
+  confirm, writes `HotReload.xcconfig` (Debug-only build settings), makes it the app target's Debug base
+  configuration (an `#include?` in a base `.xcconfig` the project already uses, or, when the Debug configuration has
+  none, `baseConfigurationReference` in `project.pbxproj`), puts `HotReload.swift` next to your `@main` app file,
+  turns on InjectionNext's control socket and starts InjectionNext. Then it opens the **Hot Reload Checklist**: what
+  is done and what is left (a missing permission, views to mark, build and run).
+- **Show Checklist**: the same checklist without writing anything. A missing permission is named there, with
+  _Open Permissions_ to grant it.
 - **Status bar**: _off_ (InjectionNext not running), _waiting for app_, _connected_, _injected ContentView.swift_ or
   _ContentView.swift failed_. Click it for a menu: _Show Status_ (the details and InjectionNext's log) and _Set Up
-  Hot Reload…_.
+  Hot Reload…_. It updates after Set Up, builds, app connections and saves.
 - **On save** of a `.swift` file: InjectionNext's own file watcher recompiles it; the plugin follows its log for a
   few seconds and shows the result (compile errors go to the output).
+- **Stale build log**: InjectionNext reads compile commands from the last build log it saw. When that log isn't one
+  of an open project's (the app was built while InjectionNext wasn't running) or a save fails with _Could not locate
+  command_, the plugin points it at the project's newest log in its DerivedData folder.
 - Builds made by `xcodebuild` work, not only builds made by Xcode; Xcode doesn't need to be open.
 - macOS only.
 
@@ -65,22 +72,16 @@ not of packages or frameworks.
 
 **DerivedData outside `~/Library/Developer`.** InjectionNext reads build logs only from folders it watches. Xcode and
 plain `xcodebuild` write them under `~/Library/Developer/Xcode/DerivedData`, which is always watched. A build with
-`-derivedDataPath` elsewhere (OpenIDEA's Xcode run configuration uses a folder in its cache) needs that folder in the
+`-derivedDataPath` elsewhere (older OpenIDEA versions' Xcode run configuration used a folder in its cache; current ones build into Xcode's default DerivedData) needs that folder in the
 plugin's setting _Extra folders for InjectionNext to watch_; build once after adding it.
 
 ## Requirements
 
 - macOS, Xcode with an iOS simulator runtime, an app target that builds for the simulator
 - [InjectionNext](https://github.com/johnno1962/InjectionNext/releases) 2.0.1 or later in `/Applications` (the
-  plugin does not install it), with its control socket turned on once:
-
-  ```bash
-  defaults write com.johnholdsworth.InjectionNext mcpServer -bool true
-  ```
-
-  then start (or restart) InjectionNext.app. Don't use its _Launch Xcode_ or _Watch Project_ menu items; the plugin
-  tells it what to watch.
-- OpenIDEA with plugin API 1.18 (0.1.55 or later), a trusted project
+  plugin does not install it). Set Up turns on its control socket and starts it. Don't use its _Launch Xcode_ or
+  _Watch Project_ menu items; the plugin tells it what to watch.
+- OpenIDEA with plugin API 1.19 (0.1.56 or later), a trusted project
 
 Capabilities, asked for at install:
 
@@ -89,15 +90,22 @@ Capabilities, asked for at install:
 | `project.read` | yes | find the `.xcodeproj`, the Swift sources, the `@main` app file and base `.xcconfig` files |
 | `events` | yes | Swift files saved, editor focus (refreshes the status bar) |
 | `ipc:/tmp/InjectionNext-control.sock` | yes | InjectionNext's control socket: status, folders to watch, its log |
-| `project.write` | optional | Set Up Hot Reload writes `HotReload.xcconfig`, `HotReload.swift`, the `#include?` line (after you confirm) |
+| `project.write` | optional | Set Up writes `HotReload.xcconfig`, `HotReload.swift` and the Debug base configuration (after you confirm) |
 | `fs.read:/Applications/InjectionNext.app` | optional | tell "not installed" from "not running" |
+| `process:defaults` | optional | turn on InjectionNext's control socket; read which build log it uses |
+| `process:open` | optional | start InjectionNext (Set Up) |
+| `fs.read:~/Library/Developer/Xcode/DerivedData` | optional | find the project's DerivedData folder and newest build log |
+| `fs.write:~/Library/Developer/Xcode/DerivedData` | optional | rewrite that log unchanged, so InjectionNext reads it |
+| `fs.read:~/Library/Preferences/com.johnholdsworth.InjectionNext.plist` | optional | InjectionNext saves it after builds and connections: the status bar follows it |
+
+Without an optional permission Set Up does what it can and the checklist names the permission.
 
 ## Using it
 
-1. Run **iOS Hot Reload: Set Up Hot Reload…** and confirm the files it lists.
-2. If your project has no base `.xcconfig` yet: in Xcode, select the project › Info › Configurations and set the app
-   target's Debug configuration file to `HotReload`. If the project lists its files one by one (not Xcode 16+
-   folders), add `HotReload.swift` to the app target (File › Add Files to…).
+1. Run **iOS Hot Reload: Set Up Hot Reload…** and confirm. Then follow the **Hot Reload Checklist** it opens
+   (_Show Checklist_ opens it again). What it can't do itself is there, for example adding `HotReload.swift` to the
+   app target in a project that lists its files one by one.
+2. Grant any permission the checklist names (_Open Permissions_) and run Set Up again.
 3. In each SwiftUI view that should redraw:
 
    ```swift
@@ -130,7 +138,9 @@ views.
 - With Xcode 27 ("builtin" compilation): only files of the app target itself, not of Swift packages or frameworks.
 - Whole Module compilation and compilation caching aren't supported (the xcconfig turns caching off for Debug).
 - A Swift file directly next to the `.xcodeproj` (not in a subfolder) isn't watched: Show Status lists such files.
-- InjectionNext serves one app at a time and reads the newest build log it saw.
+- InjectionNext serves one app at a time and reads the newest build log it saw. With two Xcode projects open, the
+  plugin leaves it on either project's log; a save that fails because of it moves it to the saved file's project
+  (save again).
 - A build log from a DerivedData folder outside `~/Library/Developer/Xcode/DerivedData` takes precedence over
   Xcode's own, so building another project with a custom `-derivedDataPath` meanwhile (another OpenIDEA window, a
   second checkout) makes InjectionNext look for compile commands in that project's log; build your app again to
@@ -138,6 +148,7 @@ views.
 - With Xcode 27 only the newest build log is read: after a build that compiled nothing, injection fails
   until a build recompiles something (touch a file of the app and build).
 - `.enableInjection()` wraps views in `AnyView` in Debug builds.
+- `HotReload.swift` builds in Swift 5 and Swift 6 language mode (its observer is `@MainActor`).
 - If InjectionNext ever asks to patch your project, choose _No Thanks_: the xcconfig already sets the flag.
 
 ## Layout
@@ -147,7 +158,7 @@ plugin.toml              manifest
 settings.schema.json     the plugin's setting (extra folders to watch)
 icon.svg, icon_dark.svg plugin icon (light and dark themes)
 src/lib.rs               commands, status bar, save handling, the control socket
-src/setup.rs             what a project needs (pure functions, tested)
+src/setup.rs             what a project needs, the pbxproj edit (pure functions, tested)
 src/injection.rs         InjectionNext's requests and answers (pure functions, tested)
 templates/               HotReload.xcconfig and HotReload.swift as written into projects
 Cargo.toml
@@ -155,7 +166,7 @@ Cargo.toml
 
 ## Build
 
-Needs Rust with the `wasm32-wasip2` target and an `openidea-plugin` for API 1.18 (shipped with OpenIDEA releases, or
+Needs Rust with the `wasm32-wasip2` target and an `openidea-plugin` for API 1.19 (shipped with OpenIDEA releases, or
 `cargo run -p ide-host --bin openidea-plugin --` in the OpenIDEA repository).
 
 ```bash

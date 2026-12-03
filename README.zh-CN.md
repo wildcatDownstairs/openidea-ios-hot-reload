@@ -2,7 +2,7 @@
 
 [English](https://github.com/wildcatDownstairs/openidea-ios-hot-reload/blob/main/README.md) · 简体中文
 
-**入口：** _Tools › iOS Hot Reload: Set Up Hot Reload…_ 和 _Show Status_；打开 Xcode 工程里的 Swift 文件时，状态栏还有
+**入口：** _Tools › iOS Hot Reload: Set Up Hot Reload…_、_Show Checklist_ 和 _Show Status_；打开 Xcode 工程里的 Swift 文件时，状态栏还有
 _Hot Reload_ 项。
 
 在 [OpenIDEA](https://github.com/l0ng-ai/openidea) 里给 iOS 模拟器中运行的 SwiftUI、UIKit 应用做热重载：改一个视图、
@@ -11,14 +11,19 @@ _Hot Reload_ 项。
 [l0ng-ai/openidea#6665](https://github.com/l0ng-ai/openidea/issues/6665) F7 项的社区插件（SwiftUI Preview 无法提供，
 热重载是可行的替代）。
 
-- **Set Up Hot Reload…**（Tools 菜单、状态栏菜单、Find Action）：列出工程需要的全部改动，确认后写入可以安全写入的部分：
-  `HotReload.xcconfig`（只对 Debug 生效的构建设置）、在工程已经使用的基础 `.xcconfig` 里加一行 `#include?`、在
-  `@main` 应用文件旁边放 `HotReload.swift`。插件从不修改 `project.pbxproj`；需要在 Xcode 里做的步骤写在
-  iOS Hot Reload 输出里。
+- **Set Up Hot Reload…**（Tools 菜单、状态栏菜单、Find Action）：列出工程需要的改动，确认后写入 `HotReload.xcconfig`
+  （只对 Debug 生效的构建设置），并把它设为应用 target 的 Debug 基础配置（在工程已经使用的基础 `.xcconfig` 里加一行
+  `#include?`；Debug 配置还没有基础配置时，在 `project.pbxproj` 里设置 `baseConfigurationReference`），在 `@main`
+  应用文件旁边放 `HotReload.swift`，开启 InjectionNext 的控制 socket 并启动 InjectionNext。之后打开
+  **Hot Reload Checklist**：列出已完成和剩下的步骤（缺少的权限、要标记的视图、构建并运行）。
+- **Show Checklist**：不写入任何文件，只打开同一份清单。缺少权限时清单会写明，并提供 _Open Permissions_ 去授予。
 - **状态栏**：_off_（InjectionNext 没有运行）、_waiting for app_、_connected_、_injected ContentView.swift_ 或
-  _ContentView.swift failed_。点击弹出菜单：_Show Status_（详情和 InjectionNext 的日志）、_Set Up Hot Reload…_。
+  _ContentView.swift failed_。点击弹出菜单：_Show Status_（详情和 InjectionNext 的日志）、_Set Up Hot Reload…_。Set Up、构建、应用连接和保存之后都会更新。
 - **保存** `.swift` 文件时：InjectionNext 自己的文件监视会重新编译它；插件跟踪它的日志几秒钟并显示结果（编译错误
   写到输出里）。
+- **过期的构建日志**：InjectionNext 从它最后看到的构建日志里读取编译命令。如果这个日志不属于任何已打开的工程（应用
+  是在 InjectionNext 没运行时构建的），或者保存后报 _Could not locate command_，插件会让它改读本工程 DerivedData
+  目录里最新的日志。
 - 用 `xcodebuild` 构建的应用也可以，不限于 Xcode 构建；不需要打开 Xcode。
 - 仅 macOS。
 
@@ -61,21 +66,16 @@ Xcode 27.1 下 InjectionNext 提示 _Falling back to "builtin" compilation_（Xc
 
 **`~/Library/Developer` 之外的 DerivedData。** InjectionNext 只读取它监视的目录里的构建日志。Xcode 和普通的
 `xcodebuild` 把日志写在 `~/Library/Developer/Xcode/DerivedData`，那里总是被监视。用 `-derivedDataPath` 指到别处的
-构建（OpenIDEA 的 Xcode 运行配置用的是它缓存里的目录）需要把那个目录填进插件设置 _Extra folders for InjectionNext
+构建（旧版 OpenIDEA 的 Xcode 运行配置用它缓存里的目录；现在的版本构建到 Xcode 默认的 DerivedData）需要把那个目录填进插件设置 _Extra folders for InjectionNext
 to watch_，填好后再构建一次。
 
 ## 要求
 
 - macOS、带 iOS 模拟器运行时的 Xcode、能为模拟器构建的应用 target
 - `/Applications` 里的 [InjectionNext](https://github.com/johnno1962/InjectionNext/releases) 2.0.1 或更新版本（插件
-  不会安装它），并开启一次它的控制 socket：
-
-  ```bash
-  defaults write com.johnholdsworth.InjectionNext mcpServer -bool true
-  ```
-
-  然后启动（或重启）InjectionNext.app。不要用它的 _Launch Xcode_ 或 _Watch Project_ 菜单项，监视目录由插件告诉它。
-- 插件 API 1.18 的 OpenIDEA（0.1.55 或更新），已信任的项目
+  不会安装它）。Set Up 会开启它的控制 socket 并启动它。不要用它的 _Launch Xcode_ 或 _Watch Project_ 菜单项，监视
+  目录由插件告诉它。
+- 插件 API 1.19 的 OpenIDEA（0.1.56 或更新），已信任的项目
 
 安装时申请的权限：
 
@@ -84,15 +84,21 @@ to watch_，填好后再构建一次。
 | `project.read` | 是 | 查找 `.xcodeproj`、Swift 源码、`@main` 应用文件和基础 `.xcconfig` |
 | `events` | 是 | Swift 文件保存、编辑器焦点（刷新状态栏） |
 | `ipc:/tmp/InjectionNext-control.sock` | 是 | InjectionNext 的控制 socket：状态、监视目录、日志 |
-| `project.write` | 可选 | Set Up Hot Reload 写入 `HotReload.xcconfig`、`HotReload.swift` 和 `#include?` 行（经你确认） |
+| `project.write` | 可选 | Set Up 写入 `HotReload.xcconfig`、`HotReload.swift` 和 Debug 基础配置（经你确认） |
 | `fs.read:/Applications/InjectionNext.app` | 可选 | 区分“没有安装”和“没有运行” |
+| `process:defaults` | 可选 | 开启 InjectionNext 的控制 socket；读取它正在用的构建日志 |
+| `process:open` | 可选 | 启动 InjectionNext（Set Up） |
+| `fs.read:~/Library/Developer/Xcode/DerivedData` | 可选 | 找到工程的 DerivedData 目录和最新的构建日志 |
+| `fs.write:~/Library/Developer/Xcode/DerivedData` | 可选 | 原样重写这个日志，让 InjectionNext 改读它 |
+| `fs.read:~/Library/Preferences/com.johnholdsworth.InjectionNext.plist` | 可选 | InjectionNext 在构建和连接后保存它，状态栏据此更新 |
+
+缺少可选权限时，Set Up 做能做的部分，清单里写明缺哪个权限。
 
 ## 使用
 
-1. 运行 **iOS Hot Reload: Set Up Hot Reload…**，确认它列出的文件。
-2. 如果工程还没有基础 `.xcconfig`：在 Xcode 里选中工程 › Info › Configurations，把应用 target 的 Debug 配置文件设为
-   `HotReload`。如果工程是逐个列文件的（不是 Xcode 16+ 的文件夹），把 `HotReload.swift` 加到应用 target
-   （File › Add Files to…）。
+1. 运行 **iOS Hot Reload: Set Up Hot Reload…** 并确认。然后按它打开的 **Hot Reload Checklist** 操作（_Show Checklist_
+   可以再次打开）。插件自己做不了的步骤都在里面，例如工程逐个列文件时，把 `HotReload.swift` 加到应用 target。
+2. 授予清单里列出的权限（_Open Permissions_），再运行一次 Set Up。
 3. 在每个需要重绘的 SwiftUI 视图里：
 
    ```swift
@@ -123,13 +129,15 @@ to watch_，填好后再构建一次。
 - Xcode 27（"builtin" 编译）下：只能注入应用 target 自身的文件，不能注入 Swift 包或 framework 的文件。
 - 不支持 Whole Module 编译和编译缓存（xcconfig 已为 Debug 关闭缓存）。
 - 直接放在 `.xcodeproj` 旁边（不在子目录里）的 Swift 文件不会被监视：Show Status 会列出这些文件。
-- InjectionNext 一次只服务一个应用，并读取它见到的最新一份构建日志。
+- InjectionNext 一次只服务一个应用，并读取它见到的最新一份构建日志。打开两个 Xcode 工程时，插件不会在两者的日志之间
+  来回切换；如果保存因此失败，会切到所保存文件所在的工程（再保存一次）。
 - 来自 `~/Library/Developer/Xcode/DerivedData` 以外的 DerivedData 目录的构建日志优先于 Xcode 自己的。所以期间如果用自定义
   `-derivedDataPath` 构建了别的项目（另一个 OpenIDEA 窗口、另一份 checkout），InjectionNext 会去那个项目的日志里找编译命令；
   重新构建一次你的应用即可恢复。
 - 在 Xcode 27 下只读取最新的一份构建日志：一次什么都没编译的构建之后，注入会失败，
   直到某次构建真正重新编译了文件（改动应用里的一个文件再构建）。
 - `.enableInjection()` 在 Debug 构建里会把视图包进 `AnyView`。
+- `HotReload.swift` 可在 Swift 5 和 Swift 6 语言模式下编译（观察者标为 `@MainActor`）。
 - 如果 InjectionNext 提出要修改你的工程，选 _No Thanks_：xcconfig 已经设置了那个参数。
 
 ## 目录结构
@@ -139,7 +147,7 @@ plugin.toml              清单
 settings.schema.json     插件设置（额外的监视目录）
 icon.svg, icon_dark.svg 插件图标（浅色、深色主题）
 src/lib.rs               命令、状态栏、保存处理、控制 socket
-src/setup.rs             工程需要什么（纯函数，有测试）
+src/setup.rs             工程需要什么、pbxproj 的修改（纯函数，有测试）
 src/injection.rs         InjectionNext 的请求和应答（纯函数，有测试）
 templates/               写入工程的 HotReload.xcconfig 和 HotReload.swift
 Cargo.toml
@@ -147,7 +155,7 @@ Cargo.toml
 
 ## 构建
 
-需要带 `wasm32-wasip2` target 的 Rust，以及支持 API 1.18 的 `openidea-plugin`（随 OpenIDEA 发布，或在 OpenIDEA
+需要带 `wasm32-wasip2` target 的 Rust，以及支持 API 1.19 的 `openidea-plugin`（随 OpenIDEA 发布，或在 OpenIDEA
 仓库里 `cargo run -p ide-host --bin openidea-plugin --`）。
 
 ```bash

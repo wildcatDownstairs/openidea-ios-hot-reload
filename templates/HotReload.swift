@@ -9,6 +9,8 @@ import SwiftUI
 #if DEBUG
 import Combine
 
+// @MainActor: the file builds in Swift 5 and Swift 6 language mode.
+@MainActor
 final class InjectionObserver: ObservableObject {
     static let shared = InjectionObserver()
     @Published private(set) var count = 0
@@ -26,6 +28,7 @@ final class InjectionObserver: ObservableObject {
     }
 }
 
+@MainActor
 @propertyWrapper
 struct ObserveInjection: DynamicProperty {
     @ObservedObject private var observer = InjectionObserver.shared

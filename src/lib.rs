@@ -8,6 +8,7 @@ pub mod injection;
 pub mod setup;
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use injection::{Outcome, State};
@@ -111,6 +112,9 @@ fn open_derived_data(ctx: &Invocation) -> Vec<String> {
     out
 }
 
+/// Set when rewriting a build log was denied: the checklist then asks for `fs.write`.
+static LOG_WRITE_DENIED: AtomicBool = AtomicBool::new(false);
+
 /// InjectionNext reads compile commands from the last build log its file watcher saw (it
 /// saves it in its defaults). When the app was built while InjectionNext wasn't running,
 /// that log belongs to another build, often a deleted one, and every save fails with
@@ -155,9 +159,11 @@ fn point_at_app_build(ctx: &Invocation, force: bool) -> Option<String> {
     );
     let bytes = fs::read_bytes(&newest).ok()?;
     if let Err(e) = fs::write_bytes(&newest, &bytes) {
+        LOG_WRITE_DENIED.store(matches!(e, Error::Denied(_)), Ordering::Relaxed);
         host::log(LogLevel::Info, &format!("rewriting {newest}: {e}"));
         return None;
     }
+    LOG_WRITE_DENIED.store(false, Ordering::Relaxed);
     let name = setup::file_name(&dd).to_owned();
     for _ in 0..10 {
         sleep(300);
@@ -553,21 +559,21 @@ fn missing_grants(write_denied: bool) -> Vec<(&'static str, &'static str)> {
             "turns on InjectionNext's control socket and reads which build log it uses",
         ));
     }
-    // Harmless calls that only check the grant: `open` without arguments prints its usage;
-    // writing to the DerivedData folder itself fails (it is a folder) once granted.
+    // A harmless call that only checks the grant: `open` without arguments prints its usage.
     if denied(host::run_process("open", &[], None).map(drop)) {
         out.push(("process:open", "starts InjectionNext"));
     }
     if denied(fs::stat(injection::DERIVED_DATA).map(drop)) {
         out.push((
             "fs.read:~/Library/Developer/Xcode/DerivedData",
-            "finds the running app's build log",
+            "finds the project's build log",
         ));
     }
-    if denied(fs::write_bytes(injection::DERIVED_DATA, &[])) {
+    // Known only from a real rewrite: a probe write could create a file named DerivedData.
+    if LOG_WRITE_DENIED.load(Ordering::Relaxed) {
         out.push((
             "fs.write:~/Library/Developer/Xcode/DerivedData",
-            "points InjectionNext at the running app's build log (rewrites it unchanged)",
+            "points InjectionNext at the project's build log (rewrites it unchanged)",
         ));
     }
     if denied(fs::stat(injection::PREFS).map(drop)) {
@@ -910,3 +916,30 @@ impl Plugin for HotReload {
 }
 
 register_plugin!(HotReload);
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use openidea_plugin::mock::MockHost;
+
+    #[test]
+    fn checking_grants_leaves_a_missing_derived_data_folder_alone() {
+        let host = MockHost::install().with_capabilities(&[
+            "fs.read:/Applications/InjectionNext.app",
+            "process:defaults",
+            "process:open",
+            "fs.read:/Users/me/Library/Developer/Xcode",
+            &format!("fs.read:{}", injection::DERIVED_DATA),
+            &format!("fs.write:{}", injection::DERIVED_DATA),
+        ]);
+        // ~/Library/Developer/Xcode exists, DerivedData doesn't (never built, or cleaned up).
+        host.add_external_file(
+            "/Users/me/Library/Developer/Xcode/UserData/IDEEditorInteractivityHistory",
+            "",
+        );
+        let missing = missing_grants(false);
+        let after = fs::stat(injection::DERIVED_DATA);
+        assert!(matches!(after, Err(Error::NotFound(_))), "{after:?}");
+        assert!(!missing.iter().any(|(cap, _)| cap.starts_with("fs.write")));
+    }
+}

@@ -15,7 +15,11 @@ pub const PREFS: &str = "~/Library/Preferences/com.johnholdsworth.InjectionNext.
 /// The build log InjectionNext reads compile commands from; it takes the last one its file watcher saw.
 pub const LOGS_KEY: &str = "HotReloadingBuildLogsDir";
 /// Where Xcode, and the IDE's Xcode runs, build.
+#[cfg(not(test))]
 pub const DERIVED_DATA: &str = "~/Library/Developer/Xcode/DerivedData";
+/// The mock host resolves no `~`.
+#[cfg(test)]
+pub const DERIVED_DATA: &str = "/Users/me/Library/Developer/Xcode/DerivedData";
 
 /// The project or workspace a DerivedData folder belongs to, from its info.plist.
 pub fn workspace_path(info_plist: &str) -> Option<String> {
